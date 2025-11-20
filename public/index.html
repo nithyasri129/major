@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emotional Agent Console</title>
+  <style>
+    :root {
+      --bg: linear-gradient(145deg, #0d0101 0%, #000103 40%, #010309 100%);
+      --panel: #ffffff;
+      --card: #ffffff;
+      --accent: #8bb7e0;
+      --accent: #8bb7e0;
+      --accent-2: #b9d7f2;
+      --text: #2b2b35;
+      --muted: #737a88;
+      --shadow: 0 18px 50px rgba(38, 46, 78, 0.08);
+      --radius: 18px;
+      --line: #e4e7ef;
+      --bubble-user: #f4f7fb;
+      --bubble-ai: #f6f1eb;
+      --chip: #eef3ff;
+      --danger: #f7d9de;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .shell {
+      width: min(1200px, 100%);
+      background: #ffffffaa;
+      border: 1px solid #eef0f6;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+    .shell::before, .shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 10%, rgba(139,183,224,0.18), transparent 32%),
+                  radial-gradient(circle at 80% 0%, rgba(185,215,242,0.14), transparent 32%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    header {
+      padding: 24px 28px 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .pill {
+      padding: 4px 10px;
+      background: #eef0f6;
+      border: 1px solid #e1e5f0;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 22px;
+      padding: 0 22px 24px;
+      position: relative;
+      z-index: 1;
+      min-height: 620px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid #edf0f5;
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(38, 46, 78, 0.06);
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      color: #1f2430;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 10px 24px rgba(38, 46, 78, 0.12);
+    }
+    button:hover { transform: translateY(-1px) scale(1.01); }
+    button:active { transform: translateY(0); }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #f8f9fc;
+      color: var(--text);
+      border: 1px solid #e5e7ef;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(157,212,192,0.25);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .small { color: var(--muted); font-size: 12px; }
+    .status {
+      background: #f8f9fc;
+      border: 1px solid #eceff5;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .session-item {
+      text-align: left;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #e8ebf2;
+      background: #f9fbfd;
+      color: var(--text);
+    }
+    .session-item:hover {
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(38, 46, 78, 0.08);
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--chip);
+      border: 1px solid #dbe4ff;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #35405f;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title">
+        <span style="font-size:22px;">Emotional Agent Console</span>
+        <span class="pill">persona + emotion</span>
+        <span class="pill">SQLite sessions</span>
+      </div>
+      <p style="color: var(--muted); margin: 6px 0 0;">Reflective, non-therapeutic replies in a ChatGPT-like layout.</p>
+    </header>
+    <main>
+      <section class="panel" style="display:flex;flex-direction:column;gap:12px;min-height:520px;">
+        <div class="row" style="justify-content: space-between; margin-bottom:4px;">
+          <span style="font-weight:700;">Chats</span>
+          <button id="new-chat" style="padding:8px 12px;background:linear-gradient(120deg,#ffb4ed,#7ef4c2);">New chat</button>
+        </div>
+        <div class="small">Click a chat to reopen it. Use "Save chat" to name it.</div>
+        <div id="session-list" style="display:grid;gap:8px;overflow:auto;max-height:520px;"></div>
+      </section>
+      <section class="panel" style="display:flex;flex-direction:column;gap:12px;min-height:520px;">
+        <div class="row" style="justify-content: space-between; align-items:center;">
+          <div>
+            <div style="font-weight:700;">Current chat</div>
+            <div class="small" id="session-label"></div>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button id="delete-chat" style="padding:8px 12px;background:#2b2b36;color:#f9d5d5;border:1px solid rgba(255,255,255,0.12);">Delete</button>
+            <button id="save-chat" style="padding:8px 12px;">Save chat</button>
+            <button id="refresh" style="padding:8px 12px;">Refresh</button>
+          </div>
+        </div>
+        <div id="chat-window" style="flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:4px;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:12px;background:rgba(0,0,0,0.08);">
+          <div class="small">Select or start a chat.</div>
+        </div>
+        <div>
+          <label for="user">User ID</label>
+          <input id="user" type="text" value="demo-user" />
+          <div style="height:10px;"></div>
+          <label for="text">Message</label>
+          <textarea id="text" placeholder="e.g., Dad, I feel overwhelmed tonight"></textarea>
+          <div class="row" style="margin-top:12px;">
+            <button id="send">Send</button>
+            <span class="small" id="hint">Waiting to send...</span>
+          </div>
+          <div class="status" id="status">Status: idle</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const userEl = $('user');
+    const textEl = $('text');
+    const statusEl = $('status');
+    const hintEl = $('hint');
+    const sessionLabel = $('session-label');
+    const sessionListEl = $('session-list');
+    const chatWindow = $('chat-window');
+    let sessionId = null;
+
+    async function ensureSession(label = 'Untitled chat') {
+      if (sessionId) return sessionId;
+      return await createSession(label);
+    }
+
+    async function createSession(label = 'Untitled chat') {
+      const userId = userEl.value.trim() || 'demo-user';
+      const res = await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, label })
+      });
+      if (!res.ok) throw new Error('Could not create session');
+      const data = await res.json();
+      sessionId = data.sessionId;
+      updateSessionLabel(data.label);
+      await loadSessions();
+      chatWindow.innerHTML = '<div class="small">New chat started.</div>';
+      return sessionId;
+    }
+
+    async function postEmote() {
+      const userId = userEl.value.trim() || 'demo-user';
+      const text = textEl.value.trim();
+      if (!text) { statusEl.textContent = 'Status: enter some text.'; return; }
+      await ensureSession();
+      statusEl.textContent = 'Status: sending...';
+      hintEl.textContent = 'Dispatching request';
+      try {
+        const res = await fetch('/api/emote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, text, sessionId })
+        });
+        if (!res.ok) throw new Error('Request failed');
+        const data = await res.json();
+        statusEl.textContent = `Status: ${data.emotion.label} (confidence ${data.emotion.score.toFixed(2)})`;
+        hintEl.textContent = data.response;
+        textEl.value = '';
+        await loadHistory();
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Status: error reaching API';
+        hintEl.textContent = 'Check server logs';
+      }
+    }
+
+    async function loadHistory() {
+      const userId = userEl.value.trim() || 'demo-user';
+      if (!sessionId) { chatWindow.innerHTML = '<div class="small">Start a chat to see messages.</div>'; return; }
+      try {
+        const res = await fetch('/api/history/' + encodeURIComponent(userId) + '?sessionId=' + encodeURIComponent(sessionId));
+        if (!res.ok) throw new Error('Failed history');
+        const rows = await res.json();
+        renderChat(rows);
+      } catch (err) {
+        console.error(err);
+        chatWindow.innerHTML = '<div class="small">Unable to load chat.</div>';
+      }
+    }
+
+    function renderChat(rows) {
+      if (!rows.length) {
+        chatWindow.innerHTML = '<div class="small">No messages yet.</div>';
+        return;
+      }
+      const bubbles = rows
+        .slice()
+        .reverse()
+        .map((r) => {
+          const ts = new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const emo = r.emotion ? String(r.emotion).toUpperCase() : '';
+          const conf = typeof r.confidence === 'number' ? r.confidence.toFixed(2) : '';
+          return `
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="align-self:flex-start;max-width:80%;padding:10px 12px;border-radius:12px;background:var(--bubble-user);border:1px solid var(--line);">
+                <div class="small" style="color:var(--muted);">You - ${ts}</div>
+                <div>${r.text}</div>
+              </div>
+              <div style="align-self:flex-end;max-width:80%;padding:12px;border-radius:12px;background:var(--bubble-ai);border:1px solid var(--line);">
+                <div class="small" style="color:var(--muted);">Dad - ${ts}</div>
+                ${emo ? `<div class="chip" style="margin:6px 0;">${emo}${conf ? ` - ${conf}` : ''}</div>` : ''}
+                <div>${r.response}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      chatWindow.innerHTML = bubbles;
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function loadSessions() {
+      const userId = userEl.value.trim() || 'demo-user';
+      const res = await fetch('/api/sessions?userId=' + encodeURIComponent(userId));
+      if (!res.ok) return;
+      const sessions = await res.json();
+      if (!sessions.length) {
+        sessionListEl.innerHTML = '<div class="small">No chats yet.</div>';
+        return;
+      }
+      sessionListEl.innerHTML = sessions
+        .map(
+          (s) => `<button class="session-item" data-id="${s.sessionId}" data-label="${s.label || 'Untitled chat'}">
+            <div style="font-weight:700;">${s.label || 'Untitled chat'}</div>
+            <div class="small">${new Date(s.createdAt).toLocaleString()}</div>
+          </button>`
+        )
+        .join('');
+      document.querySelectorAll('.session-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sessionId = btn.getAttribute('data-id');
+          updateSessionLabel(btn.getAttribute('data-label') || 'Chat');
+          loadHistory();
+        });
+      });
+    }
+
+    async function saveChatLabel() {
+      if (!sessionId) {
+        statusEl.textContent = 'Status: create a chat first.';
+        return;
+      }
+      const current = sessionLabel.textContent.replace('Session: ','') || 'Chat';
+      const label = prompt('Name this chat:', current);
+      if (!label) return;
+      const userId = userEl.value.trim() || 'demo-user';
+      const res = await fetch('/api/session/' + sessionId + '/label', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, label })
+      });
+      if (res.ok) {
+        updateSessionLabel(label);
+        loadSessions();
+      }
+    }
+
+    async function deleteChat() {
+      if (!sessionId) {
+        statusEl.textContent = 'Status: no chat selected.';
+        return;
+      }
+      const ok = confirm('Delete this chat and its messages?');
+      if (!ok) return;
+      const userId = userEl.value.trim() || 'demo-user';
+      const res = await fetch('/api/session/' + sessionId, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+      });
+      if (res.ok) {
+        sessionId = null;
+        chatWindow.innerHTML = '<div class="small">Chat deleted. Select or start a chat.</div>';
+        updateSessionLabel('');
+        await loadSessions();
+      } else {
+        statusEl.textContent = 'Status: delete failed.';
+      }
+    }
+
+    function updateSessionLabel(label = 'Unnamed') {
+      sessionLabel.textContent = 'Session: ' + label + (sessionId ? ` (${sessionId.slice(0,6)})` : '');
+    }
+
+    $('send').addEventListener('click', postEmote);
+    $('refresh').addEventListener('click', loadHistory);
+    $('save-chat').addEventListener('click', saveChatLabel);
+    $('delete-chat').addEventListener('click', deleteChat);
+    $('new-chat').addEventListener('click', async () => {
+      sessionId = null;
+      statusEl.textContent = 'Status: idle';
+      hintEl.textContent = 'Waiting to send...';
+      textEl.value = '';
+      await createSession('Untitled chat');
+    });
+    textEl.addEventListener('keydown', (e) => {
+      if (e.metaKey && e.key === 'Enter' || e.ctrlKey && e.key === 'Enter') {
+        postEmote();
+      }
+    });
+
+    loadSessions();
+  </script>
+</body>
+</html>
